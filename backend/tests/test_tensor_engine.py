@@ -110,6 +110,22 @@ def test_tensor_mean_and_gradient_keepdims():
     n.backward()
     np.testing.assert_allclose(y.grad, np.array([0.25, 0.25, 0.25, 0.25]))
 
+def test_tensor_mean_and_gradient_negative_axis():
+    # Test mean with negative axis
+    x = Tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], requires_grad=True)
+    m = x.mean(axis=-1)
+    np.testing.assert_allclose(m.data, np.array([2.0, 5.0]))
+    m.backward(np.ones_like(m.data))
+    np.testing.assert_allclose(x.grad, np.full_like(x.data, 1.0 / 3.0))
+
+    # Test mean with negative axis and keepdims
+    y = Tensor([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], requires_grad=True)
+    n = y.mean(axis=-2, keepdims=True)
+    np.testing.assert_allclose(n.data, np.array([[3.0, 4.0]]))
+    n.backward(np.ones_like(n.data))
+    np.testing.assert_allclose(y.grad, np.full_like(y.data, 1.0 / 3.0))
+
+
 
 def test_tensor_transpose_and_gradient():
     # Test 2D transpose
