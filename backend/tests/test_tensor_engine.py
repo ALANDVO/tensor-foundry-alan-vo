@@ -78,6 +78,7 @@ def test_computational_graph_tracing():
     assert "relu" in op_types
     assert "add" in op_types
 
+
 def test_tensor_mean_and_gradient():
     # Test scalar mean
     x = Tensor([1.0, 2.0, 3.0, 4.0], requires_grad=True)
@@ -92,7 +93,6 @@ def test_tensor_mean_and_gradient():
     np.testing.assert_allclose(m2.data, np.array([2.0, 3.0]))
     m2.backward(np.ones_like(m2.data))
     np.testing.assert_allclose(y.grad, np.array([[0.5, 0.5], [0.5, 0.5]]))
-
 
 
 def test_tensor_mean_and_gradient_keepdims():
@@ -110,6 +110,7 @@ def test_tensor_mean_and_gradient_keepdims():
     n.backward()
     np.testing.assert_allclose(y.grad, np.array([0.25, 0.25, 0.25, 0.25]))
 
+
 def test_tensor_mean_and_gradient_negative_axis():
     # Test mean with negative axis
     x = Tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], requires_grad=True)
@@ -124,7 +125,6 @@ def test_tensor_mean_and_gradient_negative_axis():
     np.testing.assert_allclose(n.data, np.array([[3.0, 4.0]]))
     n.backward(np.ones_like(n.data))
     np.testing.assert_allclose(y.grad, np.full_like(y.data, 1.0 / 3.0))
-
 
 
 def test_tensor_transpose_and_gradient():
@@ -149,3 +149,41 @@ def test_tensor_reshape_and_gradient():
     np.testing.assert_allclose(r.data, np.array([1.0, 2.0, 3.0, 4.0]))
     r.backward(np.ones_like(r.data))
     np.testing.assert_allclose(x.grad, np.ones_like(x.data))
+
+
+def test_tensor_mean_and_gradient_multiple_axes():
+    # Test mean with tuple of axes, keepdims=False
+    x = Tensor(np.arange(24, dtype=np.float32).reshape(2, 3, 4), requires_grad=True)
+    m = x.mean(axis=(0, 2))
+    np.testing.assert_allclose(m.data, np.array([7.5, 11.5, 15.5]))
+    m.backward(np.ones_like(m.data))
+    expected = np.full_like(x.data, 1.0 / 8.0)
+    np.testing.assert_allclose(x.grad, expected)
+
+    # Test mean with tuple of axes, keepdims=True
+    # axis=(0,2) on (2,3,4) reduces axes 0 and 2, keepdims retains them as size 1
+    # shape becomes (1, 3, 1)
+    x2 = Tensor(np.arange(24, dtype=np.float32).reshape(2, 3, 4), requires_grad=True)
+    m2 = x2.mean(axis=(0, 2), keepdims=True)
+    # Data shape is (1, 3, 1), values are the means over the reduced axes
+    np.testing.assert_allclose(m2.data, np.array([[[7.5], [11.5], [15.5]]]))
+    m2.backward(np.ones_like(m2.data))
+    expected2 = np.full_like(x2.data, 1.0 / 8.0)
+    np.testing.assert_allclose(x2.grad, expected2)
+
+
+def test_tensor_mean_and_gradient_negative_axes():
+    # Test mean with negative axes
+    x = Tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], requires_grad=True)
+    m = x.mean(axis=-1)
+    np.testing.assert_allclose(m.data, np.array([2.0, 5.0]))
+    m.backward(np.ones_like(m.data))
+    np.testing.assert_allclose(x.grad, np.full_like(x.data, 1.0 / 3.0))
+
+    # Test mean with negative axes and keepdims
+    y = Tensor([[[1.0, 2.0], [3.0, 4.0]], [[5.0, 6.0], [7.0, 8.0]]], requires_grad=True)
+    n = y.mean(axis=-2, keepdims=True)
+    # axis=-2 on 3D tensor means axis 1 (middle), shape becomes (2, 1, 2)
+    np.testing.assert_allclose(n.data, np.array([[[2., 3.]], [[6., 7.]]]))
+    n.backward(np.ones_like(n.data))
+    np.testing.assert_allclose(y.grad, np.full_like(y.data, 1.0 / 2.0))
