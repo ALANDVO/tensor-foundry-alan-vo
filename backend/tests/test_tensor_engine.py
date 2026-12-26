@@ -187,3 +187,26 @@ def test_tensor_mean_and_gradient_negative_axes():
     np.testing.assert_allclose(n.data, np.array([[[2., 3.]], [[6., 7.]]]))
     n.backward(np.ones_like(n.data))
     np.testing.assert_allclose(y.grad, np.full_like(y.data, 1.0 / 2.0))
+
+
+def test_tensor_mean_and_gradient_negative_tuple_axes():
+    # Test mean with negative tuple axes
+    # axis=(-1,-2) on 3D tensor reduces last two axes
+    x = Tensor(np.arange(24, dtype=np.float32).reshape(2, 3, 4), requires_grad=True)
+    m = x.mean(axis=(-1, -2))
+    # Reduces axes -1 (size 4) and -2 (size 3), keeps axis 0 (size 2)
+    # shape becomes (2,), values are means over the reduced axes
+    np.testing.assert_allclose(m.data, np.array([5.5, 17.5]))
+    m.backward(np.ones_like(m.data))
+    # Gradient is 1/(3*4) = 1/12 since we reduced over 2 axes with 3 and 4 elements
+    expected = np.full_like(x.data, 1.0 / 12.0)
+    np.testing.assert_allclose(x.grad, expected)
+
+    # Test mean with negative tuple axes and keepdims
+    y = Tensor(np.arange(24, dtype=np.float32).reshape(2, 3, 4), requires_grad=True)
+    n = y.mean(axis=(-1, -2), keepdims=True)
+    # shape becomes (2, 1, 1) - reduced axes retained as size 1
+    np.testing.assert_allclose(n.data, np.array([[[5.5]], [[17.5]]]))
+    n.backward(np.ones_like(n.data))
+    expected2 = np.full_like(y.data, 1.0 / 12.0)
+    np.testing.assert_allclose(y.grad, expected2)
