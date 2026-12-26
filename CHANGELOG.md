@@ -1,6 +1,15 @@
 # Changelog
 
+## 1.10.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.9.0 — work-in-progress checkpoint
+## 1.9.1 — work-in-progress checkpoint
+
+### Enhanced: tensor-engine-mean-transpose-fix
+- Added  test for mean with negative tuple axes
+- All 14 tensor engine tests passing (13 original + 1 new test keeping regression guard)
 
 Partial code published for continued development. Known issues: STATUS.md.
 
