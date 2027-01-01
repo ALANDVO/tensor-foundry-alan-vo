@@ -304,6 +304,9 @@ class Tensor:
 """
         if not axes:
             axes = tuple(reversed(range(self.data.ndim)))
+        # Normalize axes: convert negative indices to positive
+        ndim = self.data.ndim
+        axes = tuple(ax if ax >= 0 else ndim + ax for ax in axes)
         out_data = np.transpose(self.data, axes)
         out = Tensor(
             out_data,
